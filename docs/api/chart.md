@@ -95,6 +95,10 @@ Get/set properties exposed on a `Chart` instance.
 
 | Accessor | Type | Access | Description |
 |----------|------|--------|-------------|
+| `multiChart` | `ChartContainer \| null` | get/set | The multi-chart workspace the chart belongs to, `null` for a standalone chart. See [Multi-Chart](multi-chart.md). |
+| `multiChartRootContainer` | `HTMLElement` | get/set | The element holding the chart cells of the workspace; set by `ChartContainer`. |
+| `isActiveInContainer` | `boolean` | get | `true` for a standalone chart or the active chart of its `ChartContainer`. Only the active chart expands stop-loss / take-profit orders. |
+| `scrollToLastBarButton` | `HTMLElement \| null` | get/set | The "Scroll to the last bar" button of the chart. Set by `ChartContainer` for every chart it creates; `null` for a standalone chart, which uses the button of its scrollbar. |
 | `panes` | `Pane[]` | get | All panes (primary + indicator panes). See [Panes](panes.md). |
 | `panesContainer` | `PanesContainer` | get | The internal panes-container manager. |
 | `container` | `HTMLElement` | get | The root container element. |
@@ -1158,6 +1162,16 @@ Set the hovered chart object.
 | `obj` | `IChartObject` | Object to hover |
 
 **Returns:** `boolean` -- `true` if the hover changed.
+
+---
+
+#### refreshHoverCursor
+
+```typescript
+refreshHoverCursor(): void
+```
+
+Re-evaluates the cursor over the hovered object: a pointer over a drawing that can be moved, the default cursor otherwise. The chart calls it when drawings are locked or unlocked.
 
 ---
 

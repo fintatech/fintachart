@@ -5,6 +5,49 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.17] - 2026-12-08
+
+### Added
+
+- Volume Footprint chart type (`VolumeFootprintChartType`, type `volumeFootprint`). Every candle is split into price rows that show the volume traded at each level. Three views (`FootprintView`): buy / sell, delta and total. Two layouts (`FootprintLayout`): cluster and profile. Rows are sized automatically from the ATR (`rowSize: FootprintRowSize.AUTO`, `atrPeriod`, default `14`) or manually (`FootprintRowSize.MANUAL`, `ticksPerRow`, capped so a row never exceeds an average candle). Optional overlays: Point of Control outline (`showPoc`), Value Area (`showValueArea`, `valueAreaPercentage`, default `70`), diagonal imbalances (`showImbalances`, `imbalanceThreshold`, default `300`%), cell colours that follow volume intensity (`showGradient`) and per-candle summaries (`showSummary`, `summary`: buy / sell, volume, delta). Colours and borders come from `style` (`IFootprintStyle`) and fall back to the chart theme. Setters throw a `TypeError` for out-of-range values. The options are available in the chart type settings dialog and in a quick panel in the pane title, and hovering a cell shows its volumes in a tooltip.
+- Volume Footprint data (`IFootprintDatafeed`). A chart datafeed that implements `requestLowerBars(request)` (`IFootprintLowerBarsRequest`) feeds the footprint with an estimate built from lower time frame bars. The lower time frame is the largest one that still gives at least 30 bars per candle, so the chart time frame must be at least 2 minutes. Each bar counts as buying or selling by its close against its open, then against the previous close, then by the previous bar's side. The optional `subscribeTrades(instrument, onTrade)` adds live trades (`ITrade`) to the last candle. Visible candles load nearest to the right edge first, up to 200 per pass. The chart shows a warning when the time frame is too short, the instrument has no volume or no tick size, or there are not enough candles for the automatic row size.
+- New drawings: arrow (`TrendArrowShape`, `trendArrow`), a trend line with an arrow head, in the trend lines menu; arrow marker (`ArrowMarkerShape`, `arrowMarker`), a filled arrow with a tapered shaft, in the marks menu; highlighter (`HighlighterShape`, `highlighter`), a wide translucent freehand stroke. The scribble button is now a "Brushes" dropdown with Scribble and Highlighter.
+- Line ends for open line drawings: trend line, extended line, ray, horizontal ray, polyline and trend angle. Each end is either normal or an arrow (`LineEnding.Normal` / `LineEnding.Arrow`). Ends are stored in the shape theme as `lineEnds: { start, end }` (`ILineEnds`) and edited in the new "Line ends" section of the drawing settings dialog. A shape type opts in through `Shape.features` (`ShapeFeature.LineEnds`) and sets its defaults with `Shape.defaultLineEnds`.
+- "Scroll to the last bar" button on every chart of a `ChartContainer` (`Chart.scrollToLastBarButton`) (#753).
+- `Chart.isActiveInContainer` — `true` for a standalone chart or the active chart of a `ChartContainer`.
+- `Chart.refreshHoverCursor()`, `Shape.templateFromTheme(chartTheme, shapeType)`, `Toolbar.getTradePanelAmount()`, `Color.withOpacity(color, opacity)`, `Cartesian.distanceToSegment()` and `Cartesian.isPointWithinPolyline()`.
+
+- Multi-chart workspaces (`ChartContainer`, alias `ChartsContainer`). A container arranges up to eight charts in one of seven predefined layouts (`MultiChartLayoutType`: single, two side by side, two stacked, one large with two small, 2×2, 3×2, 4×2), shares one toolbar between them and keeps track of the active chart, which gets an accent outline and receives the toolbar actions. Switching layouts keeps the existing charts, fills new cells with charts configured like the active one and hides charts that no longer fit without losing their configuration for the session. Adjacent charts are resized by dragging the divider between them (`minChartWidth` / `minChartHeight`), `resetSizes()` restores equal sizes, `maximize()` / `restore()` show one chart over the whole workspace. `saveState()` / `restoreState()` persist the layout, divider positions, active and maximized chart, synchronization options and every chart's instrument, time frame and state (`IChartContainerState`). Events: `ChartContainerEvent.LAYOUT_CHANGED`, `ACTIVE_CHART_CHANGED`, `CHART_ADDED`, `CHART_SHOWN`, `CHART_HIDDEN`, `MAXIMIZED_CHANGED`, `SIZES_CHANGED`, `SYNC_CHANGED`, `STATE_CHANGED`, `TOOLBAR_LOADED`.
+- Chart synchronization in a workspace (`MultiChartSync`, `ChartContainer.sync`). Eight independent options (`IMultiChartSyncOptions`): symbol, chart type, time frame, visible range (mapped through dates, so charts with different time frames stay aligned), appearance (theme, grid), indicators (added, removed and re-parameterized together, calculated on each chart's own data), crosshair (same timestamp on every chart with each chart's own price, hidden when the pointer leaves the source chart or the timestamp is out of view) and drawings (created, moved, restyled and deleted together, only between charts of the same instrument). Enabling an option aligns the other charts to the active chart right away.
+- Layout picker in the top toolbar (`ToolbarItem.Layout`) with a preview of every layout, the synchronization switches and a "Reset sizes" action, plus a maximize / restore button (`ToolbarItem.Maximize`). Both appear only when the chart belongs to a `ChartContainer`.
+- `Chart.multiChart` — the `ChartContainer` the chart belongs to, `null` for a standalone chart. `Chart.isDisposed` is now public and `Chart.toolbar` is writable, so a container can hand the shared toolbar to every chart.
+- `IndicatorEvent.PARAMETERS_CHANGED` — fired on the chart when an indicator's parameters or properties are changed through the settings dialog (and on undo / redo), with the applied changes (`IIndicatorParametersChange`).
+- `Shape.id` is now writable so an integration can give counterpart drawings on several charts a shared identifier.
+
+### Changed
+
+- The close button of a position no longer removes the position from the chart by itself. It fires `PositionBarEvents.CLOSE_POSITION_CLICKED`, and the position goes away when the integration removes it, so a cancelled or partial close keeps it on the chart (#751).
+- The trading context menu takes the order quantity from the trade panel amount when the panel is shown, and from the default quantity in the order settings otherwise (#751).
+- Order and position labels on a pane now share one left edge and one quantity column. The labels are as wide as the widest of them and end before the price axis instead of taking a fixed 180 px slot, and the stop-loss / take-profit buttons follow them (#757) (`TradingLabelLayout`, `OrderBar`, `OrderLabel`, `PositionBar`, `PositionTPSL`, `TradingTool`).
+- In a `ChartContainer`, only the active chart expands stop-loss / take-profit orders. The unrealized P/L of positions is shown on every chart. Making another chart active clears the trading selection on the previous one (`OrderBar.collapseChildOrders()`) (#708).
+- The cursor turns into a pointer over a drawing that can be moved, and updates when drawings are locked or unlocked (`Chart`, `Shape`).
+- Indicator panes get 20 px of padding at the top and a small padding at the bottom, so plots no longer touch the pane edges (`VerticalAxis`).
+- On a tick, indicators recalculate only the last bar and continue from their running state instead of recalculating the whole history. On a tick or a new bar, the last bars are copied into the existing input rows and plot data rows, nested indicators included, instead of copying all the data. When the rows cannot be synced, the indicator falls back to a full recalculation (`Indicator`, `IndicatorDataRowsInput`, `IndicatorCache`).
+
+### Fixed
+
+- Indicators and scripts removed and re-added their plots and line levels on every refresh. Plots and levels that are already on the pane are now kept, and a pane keeps its plots ordered by `zIndex` when new ones are added (#668) (`Indicator`, `Pane`).
+- At the start or end of the data, scrolling shrank the visible range. Both edges now move together, so the range keeps its width. Zooming out past the visible-bar limit no longer scrolls the chart (`HorizontalScale`).
+- Dropdowns of the left toolbar were covered by the left side of the bottom toolbar (#662), and in narrow or multi-chart layouts they could stick out past the left or right edge of the chart. They are now kept inside the chart horizontally as well (#755) (`ToolbarDropDownButton`).
+- Full window mode in a `ChartContainer` moved a single chart over the page. It now expands the whole workspace. Full screen and full window events of other containers are ignored, and the window mode menu is updated only in its own chart (`ChartContainer`, `WindowModeHandler`).
+- A drawing whose type was missing from a custom theme had no theme and failed to paint. The entry of the default theme is used instead. A position drawing with a partial theme lost its buy / sell fills (`Shape`, `PositionShape`).
+- The drawing settings dialogs threw when their modal container or optional labels were not on the page (`ShapeSettingsDialog`, `PositionShapeSettings`).
+- A removed drawing could stay the chart's hovered object (`Pane`).
+- The "Scroll to the last bar" button was shown even when `ToolbarItem.ScrollToLastBar` was hidden (#753) (`HorizontalScale`).
+- Form fields in dialogs were styled incorrectly in Safari (#705).
+- The time frame dropdown closed when the window was resized or scrolled while a field in it was being edited, for example when the on-screen keyboard opened on mobile. It now stays open, fits its height to the visible part of the window and keeps the field in view (#760) (`TimeFramePicker`).
+- Script titles and other pixel-anchored script shapes drifted further down on every re-display: the pane-legend offset was added to the shape's own points, and a shape keeps a reference to the `options` of the state it was restored from, so the shifted coordinates leaked back into that state and were offset again whenever it was shown another time (hovering back to a bar, a realtime title update, a re-run of the script). The offset is now applied when the shape is painted (`Shape.layoutOffsetY`, formerly on `TextShape` only) and the points stay as the script defined them (`Indicator`, `Shape`, `TextShape`).
+
 ## [3.1.16] - 2026-10-06
 
 ### Added
@@ -316,6 +359,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial public release of `@fintatech/fintachart`
 
+[3.1.17]: https://github.com/fintatech/fintachart/releases/tag/v3.1.17
 [3.1.16]: https://github.com/fintatech/fintachart/releases/tag/v3.1.16
 [3.1.15]: https://github.com/fintatech/fintachart/releases/tag/v3.1.15
 [3.1.14]: https://github.com/fintatech/fintachart/releases/tag/v3.1.14

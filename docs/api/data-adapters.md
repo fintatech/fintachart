@@ -321,6 +321,61 @@ const chart = new FintaChart.Chart({
 });
 ```
 
+## Volume Footprint data
+
+The [Volume Footprint](chart-types.md#volumefootprintcharttype) chart type needs more than the chart's own bars. It is fed by a datafeed that also implements `IFootprintDatafeed`; with any other datafeed the chart type draws no rows.
+
+### IFootprintDatafeed
+
+| Member | Type | Optional | Description |
+|---|---|---|---|
+| `requestLowerBars` | `(request: IFootprintLowerBarsRequest) => Promise<IBar[]>` | No | Returns bars of a lower time frame for a date range, ordered by time. |
+| `subscribeTrades` | `(instrument: IInstrument, onTrade: (trade: ITrade) => void) => () => void` | Yes | Streams live trades for the instrument and returns a function that stops the stream. |
+
+### IFootprintLowerBarsRequest
+
+| Property | Type | Description |
+|---|---|---|
+| `instrument` | `IInstrument` | The chart instrument. |
+| `timeFrame` | `ITimeFrame` | The lower time frame to load. |
+| `startDate` | `Date` | Start of the range. |
+| `endDate` | `Date` | End of the range. |
+
+### ITrade
+
+| Property | Type | Description |
+|---|---|---|
+| `tradeId` | `string` | Trade identifier. |
+| `price` | `number` | Trade price. |
+| `timestamp` | `number` | Trade time, ms since the epoch. |
+| `volume` | `number` | Trade volume. |
+| `side` | `FootprintTradeSide` | `BUY` (`'buy'`) or `SELL` (`'sell'`). |
+
+### How the estimate is built
+
+- The lower time frame is the largest one that still gives at least 30 bars per candle: an hourly candle uses 1 minute bars, a daily candle 15 minute bars. Time frames shorter than 2 minutes have no lower time frame, and the chart shows a warning.
+- Every lower bar with volume becomes one trade at its close price. It counts as buying when the close is above the open and as selling when it is below; when they are equal, the close is compared with the previous close, and failing that the previous bar's side is used.
+- Visible candles are loaded nearest to the right edge first, at most 200 per pass. Volume whose side cannot be determined (at the very start of the loaded bars) marks the candle as incomplete, and no POC or imbalances are calculated for it.
+- Live trades from `subscribeTrades` go into the last candle; a trade after the last bar opens the next candle by time.
+
+The result is an estimate, not exchange-reported aggressor volume; the chart says so in the cell tooltip.
+
+```js
+class MyDatafeed extends FintaChart.RestDatafeed {
+    async requestLowerBars({ instrument, timeFrame, startDate, endDate }) {
+        // Your own endpoint that returns bars of the requested time frame
+        const response = await fetch(`/api/bars?symbol=${instrument.symbol}`
+            + `&tf=${timeFrame.interval}${timeFrame.periodicity}`
+            + `&from=${startDate.toISOString()}&to=${endDate.toISOString()}`);
+        const rows = await response.json();
+
+        return rows.map(row => ({ ...row, date: new Date(row.date) }));
+    }
+}
+```
+
+---
+
 ## Switching instruments at runtime
 
 Once a chart is mounted, the host application typically needs to swap the active instrument — for example when the user picks a different symbol from a sidebar, watchlist, or search dropdown. The contract is small but has two requirements that are not enforced by the type system, so getting either one wrong produces a silent no-op rather than an error.

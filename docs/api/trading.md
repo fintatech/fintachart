@@ -1,110 +1,8 @@
 # Trading API Reference
 
-## ChartContainer
+## Multi-Chart Workspace
 
-`ChartContainer` manages a multi-chart layout where multiple `Chart` instances live inside a single parent element. It handles shared toolbar, undo/redo, keyboard/mouse focus routing between charts, and full-screen/full-window mode transitions.
-
-See also: [Chart API](chart.md)
-
-### Constructor
-
-```ts
-new ChartContainer(parent: HTMLElement)
-```
-
-| Parameter | Type | Description |
-|---|---|---|
-| `parent` | `HTMLElement` | The DOM container that will hold all chart elements. |
-
-### Accessors
-
-| Accessor | Type | Access | Description |
-|---|---|---|---|
-| `charts` | `Chart[]` | readonly | Array of all chart instances managed by this container. |
-| `shapeSettingsDragPane` | `ShapeSettingsDragPane` | readonly | The shared shape settings drag pane. |
-| `undoRedo` | `UndoRedoController` | readonly | The shared undo/redo controller. |
-| `containerDislocation` | `IContainerDislocation` | get / set | Width and height offsets used when computing full-window chart sizing. |
-| `parent` | `HTMLElement` | readonly | The parent DOM element. |
-| `scrollbar` | `Scrollbar` | readonly | The shared scrollbar instance. |
-| `toolbar` | `Toolbar` | readonly | The shared toolbar instance. |
-
-#### IContainerDislocation
-
-| Property | Type | Description |
-|---|---|---|
-| `width` | `number` | Horizontal offset in pixels. |
-| `height` | `number` | Vertical offset in pixels. |
-
-### Methods
-
-#### addChart
-
-```ts
-addChart(config?: IChartConfig): Chart
-```
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `config` | `IChartConfig` | no | Configuration for the new chart. If omitted, a default empty chart is created. |
-
-Returns: `Chart` -- The new chart instance.
-
----
-
-#### createMultipleCharts
-
-```ts
-createMultipleCharts(configs: IChartConfig[]): void
-```
-
-| Parameter | Type | Description |
-|---|---|---|
-| `configs` | `IChartConfig[]` | Array of chart configurations. |
-
-Returns: `void`
-
----
-
-#### dispose
-
-```ts
-dispose(): void
-```
-
-Cleans up event listeners and disposes the toolbar.
-
-Returns: `void`
-
----
-
-### Focus Behavior
-
-When a user clicks (mousedown) on one of the charts in the container:
-
-- That chart receives keyboard and mouse events.
-- All other charts have their keyboard and mouse events disabled.
-- The active chart container receives the CSS class `tcdActiveBorder`; inactive charts receive `tcdInactiveBorder`.
-- The shared toolbar switches to control the active chart.
-
-### Usage
-
-```js
-const parent = document.querySelector('#multi-chart-container');
-const container = new ChartContainer(parent);
-
-// Add charts with specific configs
-container.createMultipleCharts([
-    { width: 600, height: 400, instrument: { symbol: 'AAPL' } },
-    { width: 600, height: 400, instrument: { symbol: 'GOOG' } },
-]);
-
-// Access individual charts
-const charts = container.charts;
-charts[0].refreshAsync();
-
-// Clean up
-container.dispose();
-```
+`ChartContainer` (alias `ChartsContainer`) is the multi-chart workspace: predefined layouts, a shared toolbar, active chart tracking, draggable dividers, maximize / restore, synchronization and workspace state. It is documented in the [Multi-Chart API Reference](multi-chart.md).
 
 ---
 
@@ -251,6 +149,58 @@ Removes associated labels and SL/TP lines, resets global text widths, and cleans
 Returns: `void`
 
 ---
+
+#### collapseChildOrders
+
+```ts
+collapseChildOrders(): void
+```
+
+Collapses the stop-loss / take-profit orders of this order when they were expanded by force. `ChartContainer` calls it on the chart that stops being active.
+
+Returns: `void`
+
+---
+
+#### measureQuantityWidth
+
+```ts
+measureQuantityWidth(): number
+```
+
+Width of the quantity text in pixels. Used to size the shared quantity column of the pane's labels (see [Label layout](#label-layout)).
+
+Returns: `number`
+
+---
+
+#### labelWidth
+
+```ts
+labelWidth(quantityWidth: number): number
+```
+
+Full width of the label in pixels for the given width of the shared quantity column.
+
+| Parameter | Type | Description |
+|---|---|---|
+| `quantityWidth` | `number` | Width of the shared quantity column, px. |
+
+Returns: `number`
+
+---
+
+### Label layout
+
+Order and position labels of a pane are laid out together (`getTradingLabelLayout(pane)`). They share one left edge and one quantity column as wide as the widest quantity, and the labels end before the price axis. When the labels are narrow they keep the default 180 px slot at the right of the plot; wider labels move left. The stop-loss / take-profit buttons are placed to the left of the labels.
+
+Both `OrderBar` and `PositionBar` implement `ITradingLabel`:
+
+| Member | Type | Description |
+|---|---|---|
+| `isLabelShown` | `boolean` | Whether the label is drawn now and takes part in the layout. |
+| `measureQuantityWidth()` | `number` | Width of the quantity text, px. |
+| `labelWidth(quantityWidth)` | `number` | Full label width for the given quantity column width, px. |
 
 ### Events
 
@@ -492,7 +442,7 @@ new PositionBar(config: IPositionBarConfig)
 paint(): void
 ```
 
-Renders the position line, label rectangle with kind/quantity text, UPL/PnL blocks, close button, and SL/TP fill areas.
+Renders the position line, label rectangle with kind/quantity text, UPL/PnL blocks, close button, and SL/TP fill areas. In a `ChartContainer` the UPL block is drawn on the active chart only.
 
 Returns: `void`
 
@@ -588,13 +538,41 @@ Returns: `void`
 
 ---
 
+#### measureQuantityWidth
+
+```ts
+measureQuantityWidth(): number
+```
+
+Width of the quantity text in pixels (see [Label layout](#label-layout)).
+
+Returns: `number`
+
+---
+
+#### labelWidth
+
+```ts
+labelWidth(quantityWidth: number): number
+```
+
+Full width of the label in pixels for the given width of the shared quantity column.
+
+| Parameter | Type | Description |
+|---|---|---|
+| `quantityWidth` | `number` | Width of the shared quantity column, px. |
+
+Returns: `number`
+
+---
+
 ### Events
 
 | Event Constant | Value | Description |
 |---|---|---|
 | `PositionBarEvents.POSITION_ADDED` | `"positionAdded"` | A position was added to the chart. |
 | `PositionBarEvents.POSITION_REMOVED` | `"positionRemoved"` | A position was removed from the chart. |
-| `PositionBarEvents.CLOSE_POSITION_CLICKED` | `"closePositionClicked"` | The close button was clicked. |
+| `PositionBarEvents.CLOSE_POSITION_CLICKED` | `"closePositionClicked"` | The close button was clicked. The position stays on the chart until the integration removes it with `chart.removePosition()`, so a cancelled or partial close keeps it. |
 | `PositionBarEvents.ADD_STOP_LOSS` | `"addPositionStopLoss"` | A stop-loss should be added to the position. |
 | `PositionBarEvents.ADD_TAKE_PROFIT` | `"addPositionTakeProfit"` | A take-profit should be added to the position. |
 | `PositionBarEvents.REMOVE_POSITION` | `"removePosition"` | The position should be removed. |

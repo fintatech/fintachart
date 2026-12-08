@@ -16,7 +16,7 @@
 | [Instrument](api/instrument.md) | Symbol definition and static helpers |
 | [DataContext](api/data-context.md) | OHLCV data management |
 | [Panes](api/panes.md) | PanesContainer and Pane classes |
-| [Chart Types](api/chart-types.md) | 19 chart type configurations |
+| [Chart Types](api/chart-types.md) | 20 chart type configurations, including Volume Footprint |
 | [Shapes](api/shapes.md) | 30+ drawing tools and shape classes |
 | [Indicators](api/indicators.md) | Indicator base class, factory, events |
 | [Custom Indicators](api/custom-indicators.md) | Build your own — lifecycle, plots, parameters, registration |
@@ -32,4 +32,5 @@
 | [Plots](api/plots.md) | Plot types — line, histogram, bar, area, point |
 | [Utilities](api/utilities.md) | Geometry, DataPoint, UI base classes, events |
 | [Providers](api/providers.md) | State handler, templates, alerts, calendar, trading |
-| [Trading](api/trading.md) | ChartsContainer, OrderBar, AlertBar, PositionBar |
+| [Multi-Chart](api/multi-chart.md) | ChartContainer — layouts, active chart, synchronization, workspace state |
+| [Trading](api/trading.md) | OrderBar, AlertBar, PositionBar |
