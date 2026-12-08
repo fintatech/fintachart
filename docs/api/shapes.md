@@ -32,9 +32,36 @@
 | `requiredPointsCount` | `number` | Number of anchor points needed to fully define the shape |
 | `createPointBehavior` | `object` | Controls how points are placed during interactive creation |
 
+The pointer turns into a hand over a drawing that can be moved (`canMove`); the chart root gets the `tcdShapeHover` CSS class while it does.
+
+### Static members
+
+| Member | Type | Description |
+|--------|------|-------------|
+| `type` | `string` | Shape type identifier |
+| `features` | `ShapeFeature[]` | Optional behaviours the shape type supports. Empty by default; line shapes return `[ShapeFeature.LineEnds]` |
+| `defaultLineEnds` | `ILineEnds` | Line ends used when the theme defines none. `Normal` at both ends by default; `TrendArrowShape` ends with an arrow |
+
 ---
 
 ### Methods
+
+#### templateFromTheme
+
+```typescript
+static templateFromTheme(chartTheme: any, shapeType: typeof Shape): any
+```
+
+Static. Default theme of a shape type: the type's entry in `chartTheme.shape` (or its subtype's entry) merged with `chartTheme.shape.common`. Fibonacci and position drawings use their own entry only. When the theme has no entry for the type, the entry of the default theme is used.
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `chartTheme` | `any` | The chart theme |
+| `shapeType` | `typeof Shape` | The shape class |
+
+**Returns:** `any` — a copy of the theme.
+
+---
 
 #### clone
 
@@ -302,11 +329,32 @@ Determines which price field the magnet targets.
 | Class | Description |
 |-------|-------------|
 | `LineSegmentShape` | Finite line between two points |
+| `TrendArrowShape` | Trend line that ends with an arrow head (`'trendArrow'`) |
 | `HorizontalLineShape` | Infinite horizontal line at a fixed price |
 | `VerticalLineShape` | Infinite vertical line at a fixed date |
 | `HorizontalRayShape` | Ray extending horizontally from a single point |
 | `RayShape` | Ray defined by two points, extending infinitely in one direction |
 | `ExtendedLineShape` | Line defined by two points, extending infinitely in both directions |
+
+### Line ends
+
+Trend line, arrow, extended line, ray, horizontal ray, polyline and trend angle can draw an arrow at either end. Users set the ends in the "Line ends" section of the drawing settings dialog; in code they are part of the shape theme:
+
+```javascript
+shape.theme = {
+  ...shape.theme,
+  lineEnds: { start: FintaChart.LineEnding.Normal, end: FintaChart.LineEnding.Arrow },
+};
+```
+
+| Member | Description |
+|--------|-------------|
+| `LineEnding.Normal` (`'normal'`) | Plain line end |
+| `LineEnding.Arrow` (`'arrow'`) | Open arrow head; its size grows with the line width |
+| `ILineEnds` | `{ start: LineEnding, end: LineEnding }` — `start` is at the first point, `end` at the last |
+| `ShapeFeature.LineEnds` (`'lineEnds'`) | Listed in `Shape.features` by the shape types that support line ends |
+
+Ends missing from the theme come from the shape type's `defaultLineEnds`.
 
 ### Geometric
 
@@ -345,6 +393,7 @@ Determines which price field the magnet targets.
 | `NoteShape` | Anchored note with text content |
 | `BalloonShape` | Callout balloon with pointer |
 | `BarMarkerShape` | Glyph plus text badge attached to a specific bar |
+| `ArrowMarkerShape` | Filled arrow with a tapered shaft, drawn from tail to tip (`'arrowMarker'`). Uses the fill of the marks theme |
 
 ### BarMarkerShape options
 
@@ -441,7 +490,10 @@ chart.primaryPane.addShape(marker);
 | Class | Description |
 |-------|-------------|
 | `FreeHandShape` | Free-form drawing path |
+| `HighlighterShape` | Free-form wide translucent stroke, like a marker pen (`'highlighter'`). The line width setting makes it wider |
 | `CyclicLinesShape` | Evenly spaced vertical cyclic lines |
+
+In the toolbar, Scribble and Highlighter share the "Brushes" dropdown.
 
 ### Patterns
 

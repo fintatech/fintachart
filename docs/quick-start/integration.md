@@ -66,24 +66,40 @@ The `config` object accepts all options documented in the [Chart API Reference](
 
 ## Multi-Chart Layouts
 
-Use `ChartsContainer` to display multiple synchronized charts in a single view:
+Use `ChartContainer` (alias `ChartsContainer`) to display several charts in one workspace with a shared toolbar. The element you pass holds the chart cells; its parent receives the toolbar.
 
-```javascript
-var container = new FintaChart.ChartsContainer({
-  container: '#multiChartContainer',
-  layout: { rows: 1, columns: 2 }
-});
-
-// Access individual chart instances
-var leftChart = container.charts[0];
-var rightChart = container.charts[1];
-
-// Configure each chart independently
-leftChart.instrument = { symbol: 'AAPL', exchange: 'NASDAQ', tickSize: 0.01 };
-rightChart.instrument = { symbol: 'MSFT', exchange: 'NASDAQ', tickSize: 0.01 };
+```html
+<div id="workspace" style="width: 100%; height: 600px;">
+  <div id="charts"></div>
+</div>
 ```
 
-Charts within a container can share a time axis for synchronized scrolling, or operate independently.
+```javascript
+var workspace = new FintaChart.ChartContainer(document.querySelector('#charts'), {
+  layout: 'four',                      // single | twoVertical | twoHorizontal | three | four | six | eight
+  sync: { crosshair: true },           // symbol, chartType, timeFrame, visibleRange, appearance, indicators, crosshair, drawings
+  chartConfig: {
+    datafeed: datafeed,
+    theme: 'Light',
+    instrument: { symbol: 'AAPL', exchange: 'NASDAQ', tickSize: 0.01 }
+  }
+});
+
+// Configure charts independently
+var right = workspace.charts[1];
+right.instrument = { symbol: 'MSFT', exchange: 'NASDAQ', tickSize: 0.01 };
+right.sendBarsRequest();
+
+// The toolbar acts on the active chart; users switch it by clicking a chart
+workspace.setActiveChart(right);
+
+// Persist the whole workspace
+workspace.on(FintaChart.ChartContainerEvent.STATE_CHANGED, function () {
+  save(workspace.saveState());
+});
+```
+
+The layout picker in the toolbar lets users switch layouts, toggle synchronization options and maximize one chart. See the [Multi-Chart API Reference](../api/multi-chart.md) for the complete API.
 
 ## Angular Integration
 

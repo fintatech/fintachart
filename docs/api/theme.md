@@ -69,6 +69,7 @@ theme
            +-- pointAndFigure ({ up, down })
            +-- equiVolume     ({ up, down })
            +-- volumeCandle   ({ up, down })
+           +-- volumeFootprint ({ cellText, summaryText, totalCell, pocBorder, valueAreaBar })
 ```
 
 ---
